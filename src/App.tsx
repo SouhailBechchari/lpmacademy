@@ -479,6 +479,7 @@ const WORKSHOPS: Workshop[] = [
     horaires: '15h – 18h',
     module: 'management',
     finalised: true,
+    postponed: true,
     photo: null,
     title: "S'installer en officine : créer, acheter ou reprendre",
     speaker: 'Dr Abderrahim Derraji',
@@ -496,10 +497,10 @@ const WORKSHOPS: Workshop[] = [
   },
   {
     id: 19,
-    jour: 'Mar',
-    d: '15',
+    jour: 'Jeu',
+    d: '17',
     mois: 'dec',
-    date: 'mardi 15 déc.',
+    date: 'jeudi 17 déc.',
     horaires: '15h – 18h',
     module: 'management',
     finalised: true,
@@ -784,13 +785,13 @@ const SPEAKERS = [
 ]
 
 const FAQ = [
-  ['Puis-je ne prendre qu\u2019un seul atelier ?', "Oui. La formule à l'unité est faite pour ça. Pour les ateliers de décembre, le tarif Black Friday est déjà le prix final."],
+  ['Puis-je ne prendre qu\u2019un seul atelier ?', "Oui. La formule à l'unité est faite pour ça. Pour les ateliers de décembre, les tarifs promotions sont déjà le prix final."],
   ['Présentiel ou distanciel ?', `Tous les ateliers sont hybrides : en présentiel, vous êtes sur place ${LOCATION_FULL} ; en distanciel, vous suivez la même séance à distance.`],
   ['Comment se passe le paiement ?', "Vous finalisez sur WhatsApp. Nous confirmons le montant et vous envoyons le RIB ; votre place est réservée dès réception du justificatif."],
   ['Y a-t-il une attestation ?', 'Oui, une attestation de participation est remise à l\u2019issue de chaque atelier.'],
   ['Où ont lieu les ateliers ?', "À l'Espace Le Carré d'Or, à Casablanca (à côté de la gare Casa Oasis), ou à distance."],
-  ['Les packs sont-ils nominatifs ?', "Oui. Chaque inscription est nominative : le tarif dégressif s'applique selon le nombre d'ateliers que vous suivez vous-même, hors ateliers Black Friday de décembre."],
-  ['Le tarif Black Friday est-il cumulable ?', "Non. C'est une seule promotion par article : le tarif Black Friday est le prix promotionnel final et ne se cumule ni avec les packs, ni avec un code promo (early bird, parrainage, fidélité)."],
+  ['Les packs sont-ils nominatifs ?', "Oui. Chaque inscription est nominative : le tarif dégressif s'applique selon le nombre d'ateliers que vous suivez vous-même, hors ateliers promotions de décembre."],
+  ['Le tarif promotions est-il cumulable ?', "Non. C'est une seule promotion par article : le tarif promotions est le prix promotionnel final et ne se cumule ni avec les packs, ni avec un code promo (early bird, parrainage, fidélité)."],
   ['Les collaborateurs peuvent-ils participer ?', "Oui. Trois ateliers de décembre sont dédiés aux aides-pharmaciens, parapharmaciens et préparateurs, le samedi après-midi, de 14h30 à 17h30, en présentiel à Casablanca ou à distance."],
 ]
 
@@ -918,7 +919,7 @@ const TIERS = [
 ]
 
 const TVA_RATE = 0.2
-const BLACK_FRIDAY_REF = 900
+const PROMO_REF = 900
 
 function findTier(n: number) {
   return TIERS.find((t) => n >= t.min)!
@@ -999,7 +1000,7 @@ function linePrice(line: Line, lines: Line[]) {
 
 function lineRefPrice(line: Line) {
   const w = workshopById(line.workshopId)
-  if (w && isPromoWorkshop(w)) return BLACK_FRIDAY_REF
+  if (w && isPromoWorkshop(w)) return PROMO_REF
   return unitPrice(0, line.format)
 }
 
@@ -1024,8 +1025,8 @@ function tierLabel(lines: Line[]) {
   let base = 'Tarif à l\u2019unité'
   if (eligible >= 6) base = 'Pack de 6 appliqué (le plus avantageux)'
   else if (eligible >= 3) base = 'Pack de 3 appliqué'
-  if (promos > 0 && eligible === 0) return 'Tarif Black Friday appliqué · non cumulable avec les autres offres'
-  if (promos > 0) return `${base} · Black Friday non cumulable sur les ateliers de décembre`
+  if (promos > 0 && eligible === 0) return 'Tarif promotions appliqué · non cumulable avec les autres offres'
+  if (promos > 0) return `${base} · Promotions non cumulables sur les ateliers de décembre`
   return base
 }
 
@@ -1297,10 +1298,10 @@ function WorkshopCard({ w }: { w: Workshop }) {
 
       {promo && (
         <div className="pf-price">
-          <span className="pf-old">{BLACK_FRIDAY_REF} DH</span>
+          <span className="pf-old">{PROMO_REF} DH</span>
           <span className="pf-now">{w.promoPrice} DH HT</span>
           <span className="pf-ttc">{Math.round(w.promoPrice! * (1 + TVA_RATE))} DH TTC</span>
-          <span className="badge bf">Black Friday</span>
+          <span className="badge bf">Promotions</span>
         </div>
       )}
 
@@ -1577,13 +1578,13 @@ function Hero() {
           <em>en présentiel à Casablanca et à distance.</em>
         </h1>
         <p className="hero-text">
-          Les ateliers de décembre sont arrivés, avec les tarifs Black Friday. Des cas de comptoir
+          Les ateliers de décembre sont arrivés, avec les tarifs promotions. Des cas de comptoir
           concrets, des quiz, une pédagogie vivante et une attestation à la clé. Composez votre
           sélection et réservez en un message.
         </p>
         <Link to="/programme" className="hero-bf">
           <span className="hero-bf-pill">
-            <Sparkles size={13} /> Black Friday
+            <Sparkles size={13} /> Promotions
           </span>
           <span className="hero-bf-copy">
             <b>Ateliers de décembre</b>
@@ -2053,12 +2054,12 @@ function Tarifs() {
       <div className="pricing-copy">
         <ReReveal delay={60}>
           <h2>
-            Tarifs, packs <i>et Black Friday.</i>
+            Tarifs, packs <i>et promotions.</i>
           </h2>
         </ReReveal>
         <ReReveal delay={120}>
           <p>
-            Les ateliers de décembre sont au tarif Black Friday : le prix promotionnel est déjà
+            Les ateliers de décembre sont aux tarifs promotions : le prix promotionnel est déjà
             final. Les formules dégressives ci-dessous s'appliquent aux autres ateliers ; le
             distanciel retire 100 DH par atelier à chaque palier. Chaque inscription est nominative
             (un seul participant).
@@ -2067,7 +2068,7 @@ function Tarifs() {
       </div>
       <ReReveal className="bf-banner">
         <div className="bf-head">
-          <span className="badge bf">Black Friday</span>
+          <span className="badge bf">Promotions</span>
           <span className="bf-title">Ateliers de décembre</span>
         </div>
         <div className="bf-grid">
@@ -2097,7 +2098,7 @@ function Tarifs() {
           </div>
         </div>
         <p className="bf-note">
-          Une seule promotion par article : le tarif Black Friday n'est pas cumulable avec les packs
+          Une seule promotion par article : le tarif promotions n'est pas cumulable avec les packs
           ni avec aucun code promo.
         </p>
       </ReReveal>
@@ -2490,10 +2491,10 @@ function Inscription() {
         date: w.date,
         prix: p,
         public: w.audience ?? 'pharmacien',
-        blackFriday: isPromoWorkshop(w),
+        promotions: isPromoWorkshop(w),
       }
     })
-    const lignes = ateliers.map((a) => `- ${a.titre} (${a.format}, ${a.date}) : ${a.prix} DH${a.blackFriday ? ' · Black Friday' : ''}`)
+    const lignes = ateliers.map((a) => `- ${a.titre} (${a.format}, ${a.date}) : ${a.prix} DH${a.promotions ? ' · Promotions' : ''}`)
     const msg = [
       'Bonjour, je souhaite m\u2019inscrire au Passeport Formation.',
       '',
@@ -2722,7 +2723,7 @@ function Inscription() {
                       </div>
                       <div className="ci-right">
                         <div className="ci-price">
-                          {isPromoWorkshop(w) && <s>{BLACK_FRIDAY_REF} DH</s>}
+                          {isPromoWorkshop(w) && <s>{PROMO_REF} DH</s>}
                           <strong>{linePrice(l, cart.lines)} DH</strong>
                         </div>
                         <button className="ci-x" onClick={() => cart.remove(l.workshopId)}>
@@ -2983,7 +2984,7 @@ function CartDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
                     </div>
                     <div className="ci-right">
                       <div className="ci-price">
-                        {isPromoWorkshop(w) && <s>{BLACK_FRIDAY_REF} DH</s>}
+                        {isPromoWorkshop(w) && <s>{PROMO_REF} DH</s>}
                         <strong>{linePrice(l, cart.lines)} DH</strong>
                       </div>
                       <button className="ci-x" onClick={() => cart.remove(l.workshopId)} aria-label="Retirer du panier">
