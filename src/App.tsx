@@ -528,6 +528,7 @@ const WORKSHOPS: Workshop[] = [
     horaires: '15h – 18h',
     module: 'pathologies',
     finalised: true,
+    postponed: true,
     photo: null,
     title: "Analyse d'ordonnance en milieu hospitalier",
     speaker: 'Pr Amal Mrani Alaoui',
