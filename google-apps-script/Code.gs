@@ -1,5 +1,5 @@
-// ---------------------------------------------------------------------------
-// Passeport Formation Pharmaciens — Réception des inscriptions
+﻿// ---------------------------------------------------------------------------
+// Passeport Formation Pharmaciens — Réception des inscriptions & leads cycles
 // Google Apps Script : écrit la ligne dans Google Sheets + envoi d'un email
 //
 // MISE EN PLACE (à faire une seule fois, par le propriétaire du compte Google) :
@@ -18,6 +18,7 @@
 // ---------------------------------------------------------------------------
 
 const SHEET_NAME = 'Inscriptions'
+const LEADS_SHEET_NAME = 'Leads Cycles'
 const EMAIL_TO = 'ADRESSE_A_REMPLACER@exemple.com'
 
 const HEADERS = [
@@ -25,6 +26,10 @@ const HEADERS = [
   'Adresse facture', 'ICE',
   'Ateliers', 'Formule', 'Total (DH)', 'Nombre d\'ateliers',
   'Facture', 'TVA 20% (DH)', 'Total TTC (DH)',
+]
+
+const LEADS_HEADERS = [
+  'Horodatage', 'Nom', 'Prénom', 'Téléphone', 'E-mail', 'Pharmacie / établissement', 'Cycle / ville d\'intérêt', 'Source',
 ]
 
 function doGet() {
@@ -49,6 +54,7 @@ function doGet() {
 function doPost(e) {
   try {
     const data = JSON.parse(e.postData.contents || '{}')
+    if (data.type === 'lead') return handleLead(data)
 
     const ss = SpreadsheetApp.getActiveSpreadsheet()
     let ws = ss.getSheetByName(SHEET_NAME)
@@ -119,6 +125,45 @@ function doPost(e) {
   } catch (err) {
     return jsonResponse({ ok: false, error: String(err) })
   }
+}
+
+function handleLead(data) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet()
+  let ws = ss.getSheetByName(LEADS_SHEET_NAME)
+  if (!ws) ws = ss.insertSheet(LEADS_SHEET_NAME)
+  if (ws.getLastRow() === 0) ws.appendRow(LEADS_HEADERS)
+
+  ws.appendRow([
+    new Date(),
+    data.nom || '',
+    data.prenom || '',
+    data.tel || '',
+    data.email || '',
+    data.etablissement || '',
+    data.interet || '',
+    data.source || '',
+  ])
+
+  if (EMAIL_TO && !EMAIL_TO.startsWith('ADRESSE_A_REMPLACER')) {
+    const sujet = 'Nouveau lead cycle — ' + (data.interet || '') + ' — ' + (data.prenom || '') + ' ' + (data.nom || '')
+    const corps = [
+      'Bonjour,',
+      '',
+      'Un nouveau lead "Être prévenu" vient d\'arriver :',
+      '',
+      'Nom : ' + (data.nom || ''),
+      'Prénom : ' + (data.prenom || ''),
+      'Téléphone : ' + (data.tel || ''),
+      'E-mail : ' + (data.email || ''),
+      'Pharmacie / établissement : ' + (data.etablissement || ''),
+      'Cycle / ville d\'intérêt : ' + (data.interet || ''),
+      '',
+      'La ligne a également été ajoutée à l\'onglet "' + LEADS_SHEET_NAME + '".',
+    ]
+    MailApp.sendEmail(EMAIL_TO, sujet, corps.join('\n'))
+  }
+
+  return jsonResponse({ ok: true, feuille: ss.getName(), url: ss.getUrl(), onglet: ws.getSheetName() })
 }
 
 function fmtAtelier(a) {

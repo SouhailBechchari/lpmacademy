@@ -43,6 +43,9 @@ import {
   useNavigate,
 } from 'react-router-dom'
 
+import { CYCLES, getCycle } from './cyclesData'
+import type { Cycle } from './cyclesData'
+
 // ---------------------------------------------------------------------------
 // Données (dossier développeur · contenu du site)
 // ---------------------------------------------------------------------------
@@ -1387,6 +1390,7 @@ function Header({
     ['/', 'Accueil'],
     ['/philosophie', 'Philosophie'],
     ['/modules', 'Modules'],
+    ['/cycles', 'Nos cycles'],
     ['/programme', 'Programme'],
     ['/intervenants', 'Intervenants'],
     ['/avis', 'Avis & photos'],
@@ -1523,6 +1527,7 @@ function Footer() {
         </div>
         <div className="foot-col">
           <h4>Informations</h4>
+          <Link to="/cycles">Nos cycles</Link>
           <Link to="/tarifs">Formules et tarifs</Link>
           <Link to="/avis">Avis & photos</Link>
           <Link to="/galerie">Galerie</Link>
@@ -2426,6 +2431,584 @@ function ModuleView() {
 }
 
 // ---------------------------------------------------------------------------
+// Cycles
+// ---------------------------------------------------------------------------
+
+function CycleStatusBadge({ status }: { status: Cycle['statut'] }) {
+  if (status === 'ouvert') return <span className="cyc-badge open">Inscriptions ouvertes</span>
+  if (status === 'bientot') return <span className="cyc-badge soon">Bientôt</span>
+  return <span className="cyc-badge draft">Brouillon</span>
+}
+
+function CyclesSection({ preview = false }: { preview?: boolean }) {
+  const all = CYCLES.filter((c) => c.statut !== 'brouillon')
+  const featured = all.find((c) => c.statut === 'ouvert')
+  const rest = all.filter((c) => c.id !== featured?.id)
+  const items = preview ? rest.slice(0, 4) : rest
+  return (
+    <section className="section cycles" id="cycles">
+      <ReReveal>
+        <p className="eyebrow">Nos cycles</p>
+      </ReReveal>
+      <ReReveal delay={60}>
+        <h2>
+          Des parcours complets, <span>pas seulement des ateliers.</span>
+        </h2>
+      </ReReveal>
+      <ReReveal delay={120}>
+        <p className="lead">
+          Des cycles thématiques, distincts des ateliers mensuels à la carte. Le cycle BPO est ouvert
+          en caravane (7 villes) ; les autres cycles se tiendront à Casablanca et à distance (hybride)
+          et ouvrent bientôt.
+        </p>
+      </ReReveal>
+
+      {featured && (
+        <ReReveal className="cyc-featured">
+          <div className="cyc-featured-copy">
+            <div className="cyc-card-top">
+              <span className="cyc-cat">{featured.category}</span>
+              <CycleStatusBadge status={featured.statut} />
+            </div>
+            <p className="cyc-kicker">Le cycle ouvert</p>
+            <h3>{featured.name}</h3>
+            <p className="cyc-desc">{featured.heroSubtitle}</p>
+            <div className="cyc-meta cyc-meta-row">
+              <span><Users size={14} /> {featured.public}</span>
+              <span><MapPin size={14} /> {featured.formatLine}</span>
+            </div>
+            <div className="cyc-card-actions">
+              <Link to={`/cycle/${featured.id}`} className="button primary">
+                Voir le cycle <ArrowRight size={16} />
+              </Link>
+              <a className="button ghost-dark" href={`https://wa.me/${AGENCY_WA}?text=${encodeURIComponent(`Bonjour, je souhaite réserver ma place pour le cycle « ${featured.name} » (Casablanca).`)}`} target="_blank" rel="noreferrer">
+                <MessageCircle size={16} /> Réserver sur WhatsApp
+              </a>
+            </div>
+          </div>
+          {featured.affiche && (
+            <Link to={`/cycle/${featured.id}`} className="cyc-featured-media" aria-label={`Voir ${featured.name}`}>
+              <img src={featured.affiche} alt={featured.afficheAlt || featured.name} loading="lazy" />
+            </Link>
+          )}
+        </ReReveal>
+      )}
+
+      <div className="cyc-grid">
+        {items.map((c, i) => (
+          <ReReveal key={c.id} delay={i * 60} className="cyc-card">
+            <div className="cyc-card-top">
+              <span className="cyc-cat">{c.category}</span>
+              <CycleStatusBadge status={c.statut} />
+            </div>
+            <h3>{c.name}</h3>
+            <div className="cyc-meta">
+              <span>{c.public}</span>
+              <span className="cyc-fmt">{c.formatLine}</span>
+            </div>
+            <p className="cyc-desc">{c.description}</p>
+            <div className="cyc-card-actions">
+              <Link to={`/cycle/${c.id}#prevenir`} className="button primary small ghost-cyc">
+                Me prévenir
+              </Link>
+              <Link to={`/cycle/${c.id}`} className="cyc-link">
+                Voir le détail <ArrowRight size={14} />
+              </Link>
+            </div>
+          </ReReveal>
+        ))}
+      </div>
+      {preview && (
+        <ReReveal delay={160} className="avis-actions">
+          <Link to="/cycles" className="avis-more">
+            Voir tous les cycles <ArrowRight size={15} />
+          </Link>
+        </ReReveal>
+      )}
+    </section>
+  )
+}
+
+function LeadForm({
+  source,
+  options,
+  defaultValue,
+}: {
+  source: string
+  options: string[]
+  defaultValue?: string
+}) {
+  const [form, setForm] = useState({
+    nom: '',
+    prenom: '',
+    tel: '',
+    email: '',
+    etablissement: '',
+    interet: defaultValue || options[0] || '',
+  })
+  const [tried, setTried] = useState(false)
+  const [status, setStatus] = useState<'idle' | 'sending' | 'ok' | 'error'>('idle')
+
+  const set =
+    (k: keyof typeof form) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+      setForm({ ...form, [k]: e.target.value })
+
+  const missing = () => {
+    const m: string[] = []
+    if (!form.nom.trim()) m.push('Nom')
+    if (!form.prenom.trim()) m.push('Prénom')
+    if (!form.tel.trim()) m.push('Téléphone')
+    if (!form.email.trim()) m.push('E-mail')
+    if (!form.etablissement.trim()) m.push('Pharmacie / ?tablissement')
+    return m
+  }
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setTried(true)
+    if (missing().length) return
+    if (APPS_SCRIPT_URL.startsWith('COLLER_ICI')) {
+      const msg = [
+        "Bonjour, je souhaite être prévenu(e) de l'ouverture d'un cycle.",
+        '',
+        `Nom et prénom : ${form.prenom} ${form.nom}`,
+        `Téléphone : ${form.tel}`,
+        `E-mail : ${form.email}`,
+        `Pharmacie / ?tablissement : ${form.etablissement}`,
+        `Cycle / ville d'intérêt : ${form.interet}`,
+      ].join('\n')
+      window.open(`https://wa.me/${AGENCY_WA}?text=${encodeURIComponent(msg)}`, '_blank')
+      setStatus('ok')
+      return
+    }
+    try {
+      setStatus('sending')
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          type: 'lead',
+          ...form,
+          source,
+        }),
+      })
+      const json = await res.json().catch(() => null)
+      if (json && json.ok) {
+        setStatus('ok')
+      } else {
+        setStatus('error')
+      }
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  if (status === 'ok') {
+    return (
+      <div className="lead-ok">
+        <div className="lead-ok-ico"><Check size={22} /></div>
+        <h3>Merci, c'est noté.</h3>
+        <p>Nous vous contacterons dès l'ouverture. Votre intérêt est bien enregistré.</p>
+      </div>
+    )
+  }
+
+  const miss = tried ? missing() : []
+  return (
+    <form className="lead-form" onSubmit={submit} noValidate>
+      <div className="field-row">
+        <label>
+          <span>Nom</span>
+          <input placeholder="Votre nom" value={form.nom} onChange={set('nom')} className={tried && !form.nom.trim() ? 'err' : ''} />
+        </label>
+        <label>
+          <span>Prénom</span>
+          <input placeholder="Votre prénom" value={form.prenom} onChange={set('prenom')} className={tried && !form.prenom.trim() ? 'err' : ''} />
+        </label>
+      </div>
+      <div className="field-row">
+        <label>
+          <span>Téléphone</span>
+          <input placeholder="06 XX XX XX XX" value={form.tel} onChange={set('tel')} className={tried && !form.tel.trim() ? 'err' : ''} />
+        </label>
+        <label>
+          <span>E-mail</span>
+          <input type="email" placeholder="exemple@pharmacie.ma" value={form.email} onChange={set('email')} className={tried && !form.email.trim() ? 'err' : ''} />
+        </label>
+      </div>
+      <label>
+        <span>Pharmacie / ?tablissement</span>
+        <input placeholder="Nom de votre officine ou établissement" value={form.etablissement} onChange={set('etablissement')} className={tried && !form.etablissement.trim() ? 'err' : ''} />
+      </label>
+      <label>
+        <span>Cycle / ville d'intérêt</span>
+        <select value={form.interet} onChange={set('interet')} className="lead-select">
+          {options.map((o) => (
+            <option key={o} value={o}>{o}</option>
+          ))}
+        </select>
+      </label>
+      {miss.length > 0 && <p className="form-err">Merci de renseigner : {miss.join(', ')}.</p>}
+      {status === 'error' && <p className="form-err">L'enregistrement a échoué. Réessayez ou contactez-nous sur WhatsApp.</p>}
+      <button className="button primary full" type="submit" disabled={status === 'sending'}>
+        {status === 'sending' ? 'Envoi en cours…' : "Me prévenir"} <ArrowRight size={16} />
+      </button>
+      <p className="lead-legal">Vos coordonnées ne servent qu\'à vous prévenir de l\'ouverture.</p>
+    </form>
+  )
+}
+
+function CycleDetail() {
+  const { id } = useParams()
+  const cycle = getCycle(id)
+  const location = useLocation()
+
+  useEffect(() => {
+    if (location.hash) {
+      const el = document.getElementById(location.hash.replace('#', ''))
+      if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)
+    }
+  }, [location.hash, id])
+
+  const leadOptions = cycle
+    ? cycle.byCity
+      ? [
+          ...(cycle.cities || []).filter((c) => c.statut === 'bientot').map((c) => `${cycle.short}  — ${c.nom}`),
+          `${cycle.short}  — Toutes les villes`,
+        ]
+      : [cycle.name, ...CYCLES.filter((c) => c.id !== cycle.id && c.statut !== 'brouillon').map((c) => c.name), 'Peu importe / tous']
+    : []
+
+  const defaultLead = cycle
+    ? new URLSearchParams(location.search).get('interet') ||
+      (cycle.statut === 'bientot' ? cycle.name : leadOptions[0])
+    : ''
+  const [leadInterest, setLeadInterest] = useState(defaultLead)
+  const [activeSection, setActiveSection] = useState('')
+
+  useEffect(() => { setLeadInterest(defaultLead) }, [defaultLead, id])
+
+  useEffect(() => {
+    if (!cycle) return
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>('.cycle-detail [id]'))
+    if (!nodes.length) return
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const first = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+        if (first) setActiveSection(first.target.id)
+      },
+      { rootMargin: '-35% 0px -55% 0px' },
+    )
+    nodes.forEach((n) => obs.observe(n))
+    return () => obs.disconnect()
+  }, [cycle])
+
+  if (!cycle) {
+    return (
+      <section className="section page">
+        <h2>Cycle introuvable</h2>
+        <Link className="button primary" to="/cycles">Voir les cycles</Link>
+      </section>
+    )
+  }
+
+  const cycleSections: { id: string; label: string }[] = []
+  if (cycle.sessions.length > 0) cycleSections.push({ id: 'programme-cycle', label: 'Le programme' })
+  if (cycle.byCity && cycle.cities) cycleSections.push({ id: 'villes', label: 'Les villes' })
+  if (cycle.price) cycleSections.push({ id: 'tarif-cycle', label: 'Tarif' })
+  if (cycle.trainers && cycle.trainers.length > 0) cycleSections.push({ id: 'formateurs-cycle', label: 'Formateurs' })
+  cycleSections.push({ id: 'prevenir', label: 'Me prévenir' })
+
+  const goSection = (sid: string) => {
+    const el = document.getElementById(sid)
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    el.classList.remove('cyc-flash')
+    void el.offsetWidth
+    el.classList.add('cyc-flash')
+    window.setTimeout(() => el.classList.remove('cyc-flash'), 1200)
+  }
+
+
+  const reserveHref = `https://wa.me/${AGENCY_WA}?text=${encodeURIComponent(
+    `Bonjour, je souhaite réserver ma place pour le cycle « ${cycle.name} » (Casablanca). Merci de me confirmer les modalités.`,
+  )}`
+
+  return (
+    <section className="cycle-detail">
+      <div className="mv-top">
+        <p className="eyebrow">Cycle · {cycle.category}</p>
+        <Link to="/cycles" className="back oc-back">
+          <ArrowRight size={15} style={{ transform: 'rotate(180deg)' }} /> Tous les cycles
+        </Link>
+      </div>
+
+      <nav className="cyc-subnav" aria-label="Sections du cycle">
+        {cycleSections.map((sec) => (
+          <a
+            key={sec.id}
+            href={`#${sec.id}`}
+            className={activeSection === sec.id ? 'on' : ''}
+            onClick={(e) => {
+              e.preventDefault()
+              goSection(sec.id)
+            }}
+          >
+            {sec.label}
+          </a>
+        ))}
+      </nav>
+
+      <div className={`cycle-hero ${cycle.affiche ? 'has-affiche' : ''}`}>
+        <div className="cycle-hero-copy">
+          <div className="cycle-hero-badges">
+            <CycleStatusBadge status={cycle.statut} />
+            <span className="cyc-badge ref"><BadgeCheck size={13} /> 100 % en référence à la ligne directrice AMMPS</span>
+          </div>
+          <h1>
+            {cycle.name.split('(')[0].trim()}
+            {cycle.name.includes('(') && <span className="cyc-h1-sub"> ({cycle.name.split('(')[1]}</span>}
+          </h1>
+          <p className="lead">{cycle.heroSubtitle}</p>
+          <div className="cycle-hero-meta">
+            <span><Users size={15} /> {cycle.public}</span>
+            <span><MapPin size={15} /> {cycle.formatLine}</span>
+          </div>
+          <div className="hero-actions">
+            {cycle.statut === 'ouvert' ? (
+              <a className="button primary" href="#villes" onClick={(e) => { e.preventDefault(); goSection(cycle.byCity ? 'villes' : 'prevenir') }}>
+                {cycle.byCity ? "Voir les villes & s'inscrire" : "S'inscrire"} <ArrowRight size={16} />
+              </a>
+            ) : (
+              <a className="button primary" href="#prevenir" onClick={(e) => { e.preventDefault(); goSection('prevenir') }}>
+                Me prévenir <ArrowRight size={16} />
+              </a>
+            )}
+            {cycle.sessions.length > 0 && (
+              <a className="button ghost-dark" href="#programme-cycle" onClick={(e) => { e.preventDefault(); goSection('programme-cycle') }}>
+                Le programme
+              </a>
+            )}
+          </div>
+        </div>
+        {cycle.affiche && (
+          <div className="cycle-hero-affiche">
+            <div className="affiche-frame">
+              <img src={cycle.affiche} alt={cycle.afficheAlt || cycle.name} loading="eager" />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {cycle.sessions.length > 0 && (
+      <ReReveal>
+      <div className="cycle-how">
+        <div className="cycle-how-card">
+          <span className="tag">Pharmaciens · présentiel</span>
+          <h3>3 séances de 3h30</h3>
+          <p>À Casablanca pour la 1re ville, 15h00 à 18h30. Cas réels, jeu de rôle, inspection simulée.</p>
+        </div>
+        <div className="cycle-how-card alt">
+          <span className="tag alt">Collaborateurs · à distance</span>
+          <h3>2 webinaires de 2h</h3>
+          <p>Inclus dans le pack, pour les parapharmaciens, aide-pharmaciens et préparateurs de l'officine.</p>
+        </div>
+        <div className="cycle-how-card note">
+          <span className="tag note">Le +</span>
+          <h3>Classeur qualité</h3>
+          <p>Classeur qualité personnalisé, livret de synthèse, attestations. Quiz final et remise des documents.</p>
+        </div>
+      </div>
+      </ReReveal>
+      )}
+
+      {cycle.sessions.length > 0 && (
+        <ReReveal delay={60}>
+        <div className="mv-block" id="programme-cycle">
+          <p className="eyebrow">02 / Le programme</p>
+          <h2>Trois séances en référence à l'<span>AMMPS</span>.</h2>
+          <p className="lead">Programme bâti sur la ligne directrice AMMPS (loi 17-04). Deux formateurs co-animent, apports courts et situations réelles d'officine.</p>
+          <div className="cyc-sessions">
+            {cycle.sessions.map((s) => (
+              <div className="cyc-session" key={s.label}>
+                <div className="cyc-session-badge">
+                  <span className="d">{s.badgeDay}</span>
+                  <span className="m">{s.badgeMonth}</span>
+                </div>
+                <div className="cyc-session-body">
+                  <div className="stag">{s.label}</div>
+                  <h4>{s.title}</h4>
+                  <p>{s.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        </ReReveal>
+      )}
+
+      {cycle.byCity && cycle.cities && (
+        <ReReveal>
+        <div className="cycle-cities" id="villes">
+          <div className="cycle-cities-inner">
+            <div className="cities-head">
+              <div>
+                <p className="eyebrow">03 / Inscriptions par ville · cycle {cycle.short}</p>
+                <h2>Choisissez votre ville.</h2>
+                <p className="subw">
+                  Le cycle {cycle.short} est une caravane : il se déplace dans 7 villes.{' '}
+                  <b>Casablanca est ouverte.</b> Les autres villes ouvriront prochainement.
+                </p>
+              </div>
+              <div className="cities-count" aria-label="Villes ouvertes et à venir">
+                <b>{cycle.cities.filter((c) => c.statut === 'ouvert').length}</b> ville ouverte
+                <i />
+                <b>{cycle.cities.filter((c) => c.statut !== 'ouvert').length}</b> à venir
+              </div>
+            </div>
+            <div className="city-grid">
+              {cycle.cities.map((city) => (
+                <article className={`city-card ${city.statut === 'ouvert' ? 'open' : ''}`} key={city.nom}>
+                  <div className="city-card-top">
+                    <span className="city-pin"><MapPin size={14} /></span>
+                    <span className={`city-st ${city.statut}`}>
+                      {city.statut === 'ouvert' ? 'Ouverte' : 'Bientôt'}
+                    </span>
+                  </div>
+                  <h4>{city.nom}</h4>
+                  <p className="city-dates">
+                    <CalendarRange size={14} />
+                    <span>{city.dates}</span>
+                  </p>
+                  <div className="city-foot">
+                    <span className="city-group">{city.groupe}</span>
+                    {city.statut === 'ouvert' ? (
+                      <a className="city-cta" href={reserveHref} target="_blank" rel="noreferrer">
+                        Réserver <ArrowRight size={14} />
+                      </a>
+                    ) : (
+                      <button
+                        className="city-cta ghost"
+                        onClick={() => {
+                          setLeadInterest(`${cycle.short} — ${city.nom}`)
+                          goSection('prevenir')
+                        }}
+                      >
+                        Me prévenir
+                      </button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+            <p className="city-note">
+              <BadgeCheck size={15} /> Le présentiel concerne le pharmacien ; les 2 webinaires
+              collaborateurs sont inclus automatiquement dans le pack.
+            </p>
+          </div>
+        </div>
+        </ReReveal>
+      )}
+
+      {cycle.price && (
+        <ReReveal delay={60}>
+        <div className="mv-block" id="tarif-cycle">
+          <p className="eyebrow">04 / Tarif · cycle {cycle.short}</p>
+          <h2>Un tarif clair, <span>par officine.</span></h2>
+          <div className="cycle-price-wrap">
+            <div className="cycle-price-card">
+              <span className="price-tag"><BadgeCheck size={13} /> Pack officine</span>
+              <div className="price-line">
+                <span className="big">{cycle.price.amount.replace(/ ?DH.*$/, '')}</span>
+                <span className="cur">DH HT</span>
+              </div>
+              <div className="lbl">{cycle.price.unit}</div>
+              <ul>
+                {cycle.price.includes.map((it) => (
+                  <li key={it}><Check size={15} /> {it}</li>
+                ))}
+              </ul>
+              <a className="button lime full" href={reserveHref} target="_blank" rel="noreferrer">
+                Réserver ma place <ArrowRight size={16} />
+              </a>
+            </div>
+            <div className="cycle-side">
+              <div className="cycle-ofppt">
+                <span className="ofppt-ico"><Award size={20} /></span>
+                <b>Possibilité de remboursement</b>
+                <p>{cycle.price.note}</p>
+                <a className="ofppt-link" href="https://www.ofppt.ma" target="_blank" rel="noreferrer">
+                  Plus d'infos sur ofppt.ma <ArrowRight size={14} />
+                </a>
+              </div>
+              <div className="price-facts">
+                <span><Users size={15} /> Titulaire + collaborateurs</span>
+                <span><Monitor size={15} /> Présentiel + webinaires</span>
+                <span><BadgeCheck size={15} /> Attestations incluses</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        </ReReveal>
+      )}
+
+      {cycle.trainers && cycle.trainers.length > 0 && (
+        <ReReveal delay={60}>
+        <div className="mv-block" id="formateurs-cycle">
+          <p className="eyebrow">05 / Les formateurs du cycle {cycle.short}</p>
+          <h2>Deux expertes, <span>une même exigence.</span></h2>
+          <div className="cycle-trainers">
+            {cycle.trainers.map((t, i) => (
+              <div className="cycle-trainer" key={t.name}>
+                <div className="cycle-trainer-ini">{t.name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase()}</div>
+                <div>
+                  <span className="cycle-trainer-role">Formateur {i + 1}</span>
+                  <h4>{t.name}</h4>
+                  <p>{t.role}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="cycle-org">
+            <span>Organisé par</span>
+            <img src="/cycles/pn-logo-clair.png" alt="Pharmacien Manager Academy" className="cycle-org-logo" />
+            <span className="cycle-org-dot">·</span>
+            <span>en partenariat avec</span>
+            <img src="/cycles/esculab-expert.jpeg" alt="ESCULAB EXPERT" className="cycle-org-logo esculab" />
+          </div>
+        </div>
+        </ReReveal>
+      )}
+
+      <ReReveal>
+      <div className="cycle-lead" id="prevenir">
+        <div className="cycle-lead-copy">
+          <p className="eyebrow">Prochains cycles & villes</p>
+          <h2>Soyez prévenu en <span>priorité.</span></h2>
+          <p className="lead">
+            {cycle.statut === 'ouvert'
+              ? `Une autre ville vous intéresse pour le ${cycle.short}, ou un autre cycle ? Laissez-nous vos coordonnées : nous vous contactons dès l\'ouverture.`
+              : `Laissez-nous vos coordonnées : dès l\'ouverture du cycle qui vous intéresse, nous vous contactons en premier.`}
+          </p>
+          <div className="cycle-lead-points">
+            <span><BadgeCheck size={15} /> Alerte priorité à l\'ouverture</span>
+            <span><BadgeCheck size={15} /> Un seul message, pas de spam</span>
+            <span><BadgeCheck size={15} /> Vous nous aidez à ouvrir plus vite</span>
+          </div>
+        </div>
+        <div className="form-card cycle-lead-form-card">
+          <LeadForm key={leadInterest} source={`cycle:${cycle.id}`} options={leadOptions} defaultValue={leadInterest} />
+        </div>
+      </div>
+      </ReReveal>
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
 // Page inscription (panier + formulaire + WhatsApp)
 // ---------------------------------------------------------------------------
 
@@ -2868,6 +3451,7 @@ function Home() {
       <Hero />
       <Philosophie />
       <ModulesSection />
+      <CyclesSection preview />
       <Programme />
       <AvisSection />
       <Tarifs />
@@ -2884,6 +3468,8 @@ function AppRoutes() {
       <Route path="/" element={<Home />} />
       <Route path="/philosophie" element={<PageSection page="Philosophie"><Philosophie /></PageSection>} />
       <Route path="/modules" element={<PageSection page="Les modules"><ModulesSection /></PageSection>} />
+      <Route path="/cycles" element={<PageSection page="Nos cycles"><CyclesSection /></PageSection>} />
+      <Route path="/cycle/:id" element={<CycleDetail />} />
       <Route path="/programme" element={<PageSection page="Programme"><Programme /></PageSection>} />
       <Route path="/intervenants" element={<PageSection page="Intervenants"><Intervenants /></PageSection>} />
       <Route path="/avis" element={<PageSection page="Avis & photos"><AvisSection all /><Galerie all /></PageSection>} />
