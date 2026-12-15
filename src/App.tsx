@@ -1571,6 +1571,7 @@ function Hero() {
     [...WORKSHOPS].filter(isWorkshopBookable).sort((a, b) => workshopTimestamp(a) - workshopTimestamp(b))[0] ??
     WORKSHOPS[0]
   const module = MODULES.find((m) => m.id === next.module)!
+  const featuredCycle = CYCLES.find((c) => c.statut === 'ouvert') ?? CYCLES[0]
   return (
     <section className="hero">
       <div className="hero-glow" aria-hidden="true" />
@@ -1579,6 +1580,12 @@ function Hero() {
           <Sparkles size={14} strokeWidth={1.6} />
           FORMATION CONTINUE · PHARMACIENS &amp; COLLABORATEURS
         </p>
+        <Link to={`/cycle/${featuredCycle.id}`} className="hero-cycle-badge">
+          <span className="hero-cycle-dot" aria-hidden="true" />
+          <span className="hero-cycle-pill">Nouveau cycle</span>
+          <span className="hero-cycle-text">{featuredCycle.short} — {featuredCycle.name}</span>
+          <ArrowRight size={14} className="hero-cycle-arrow" />
+        </Link>
         <h1>
           La formation continue des pharmaciens et des équipes officinales,{' '}
           <em>en présentiel à Casablanca et à distance.</em>
@@ -2940,7 +2947,7 @@ function CycleDetail() {
         <div className="mv-block" id="programme-cycle">
           <p className="eyebrow">02 / Le programme</p>
           <h2>Trois séances en référence à l'<span>AMMPS</span>.</h2>
-          <p className="lead">Programme bâti sur la ligne directrice AMMPS (loi 17-04). Deux formateurs co-animent, apports courts et situations réelles d'officine.</p>
+          <p className="lead">Programme bâti sur la ligne directrice AMMPS des Bonnes Pratiques Officinales, prise en application de la loi 17-04. Deux formateurs co-animent, apports courts et situations réelles d'officine.</p>
           <div className="cyc-sessions">
             {cycle.sessions.map((s) => (
               <div className="cyc-session" key={s.label}>
@@ -3069,7 +3076,7 @@ function CycleDetail() {
         <ReReveal delay={60}>
         <div className="mv-block" id="formateurs-cycle">
           <p className="eyebrow">05 / Les formateurs du cycle {cycle.short}</p>
-          <h2>Deux expertes, <span>une même exigence.</span></h2>
+          <h2>Deux formateurs, <span>une même exigence.</span></h2>
           <div className="cycle-trainers">
             {cycle.trainers.map((t, i) => (
               <div className="cycle-trainer" key={t.name}>
