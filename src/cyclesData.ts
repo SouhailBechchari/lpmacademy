@@ -1,4 +1,4 @@
-export type CycleStatus = 'ouvert' | 'bientot' | 'brouillon'
+﻿export type CycleStatus = 'ouvert' | 'bientot' | 'brouillon'
 export type CityStatus = 'ouvert' | 'bientot'
 
 export type CycleCity = {
@@ -29,10 +29,11 @@ export type Cycle = {
   description: string
   affiche?: string
   afficheAlt?: string
+  brochure?: string
   sessions: CycleSession[]
   cities?: CycleCity[]
   price?: { amount: string; unit: string; includes: string[]; note: string }
-  trainers?: { name: string; role: string }[]
+  trainers?: { name: string; role: string; photo?: string }[]
 }
 
 export const CYCLES: Cycle[] = [
@@ -48,8 +49,9 @@ export const CYCLES: Cycle[] = [
     heroSubtitle:
       "Un cycle complet pour mettre votre officine en conformité, structurer vos pratiques et préparer sereinement une inspection — 100 % en référence à la ligne directrice AMMPS.",
     description: 'Mise en conformité AMMPS, classeur qualité inclus.',
-    affiche: '/cycles/affiche-bpo-casablanca.jpg',
+    affiche: '/cycles/affiche-bpo-casablanca-v2.jpg',
     afficheAlt: 'Affiche Cycle BPO Casablanca — Pharmacien Manager Academy',
+    brochure: '/cycles/brochure-bpo-casablanca.pdf',
     sessions: [
       {
         badgeDay: '07',
@@ -94,8 +96,8 @@ export const CYCLES: Cycle[] = [
       note: "Possibilité de remboursement dans le cadre des Contrats Spéciaux de Formation (CSF) de l'OFPPT, à voir directement avec l'OFPPT.",
     },
     trainers: [
-      { name: 'Pr Samira Serragui', role: 'Professeur de pharmacie · Experte en assurance qualité' },
-      { name: 'Dr Nawal Charkaoui', role: 'Docteure en pharmacie · Experte en bonnes pratiques officinales' },
+      { name: 'Dr Hafid CHAFIK', role: "Docteur en pharmacie, gérant d'ESCULAB EXPERT · 25 ans d'expérience dans l'industrie pharmaceutique (assurance qualité, affaires réglementaires)", photo: '/cycles/formateurs/hafid-chafik.jpeg' },
+      { name: 'Dr Khalid MHAOUD', role: "Pharmacien d'officine et ancien directeur de sites industriels pharmaceutiques" },
     ],
   },
   {

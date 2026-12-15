@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+﻿import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
   ArrowUp,
@@ -2909,6 +2909,11 @@ function CycleDetail() {
                 Le programme
               </a>
             )}
+            {cycle.brochure && (
+              <a className="button ghost-dark" href={cycle.brochure} target="_blank" rel="noreferrer">
+                <FileText size={16} /> Brochure PDF
+              </a>
+            )}
           </div>
         </div>
         {cycle.affiche && (
@@ -3080,7 +3085,11 @@ function CycleDetail() {
           <div className="cycle-trainers">
             {cycle.trainers.map((t, i) => (
               <div className="cycle-trainer" key={t.name}>
-                <div className="cycle-trainer-ini">{t.name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase()}</div>
+                {t.photo ? (
+                  <img className="cycle-trainer-photo" src={t.photo} alt={t.name} loading="lazy" />
+                ) : (
+                  <div className="cycle-trainer-ini">{t.name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase()}</div>
+                )}
                 <div>
                   <span className="cycle-trainer-role">Formateur {i + 1}</span>
                   <h4>{t.name}</h4>
