@@ -2560,7 +2560,7 @@ function LeadForm({
     if (!form.prenom.trim()) m.push('Prénom')
     if (!form.tel.trim()) m.push('Téléphone')
     if (!form.email.trim()) m.push('E-mail')
-    if (!form.etablissement.trim()) m.push('Pharmacie / ?tablissement')
+    if (!form.etablissement.trim()) m.push('Pharmacie / établissement')
     return m
   }
 
@@ -2575,7 +2575,7 @@ function LeadForm({
         `Nom et prénom : ${form.prenom} ${form.nom}`,
         `Téléphone : ${form.tel}`,
         `E-mail : ${form.email}`,
-        `Pharmacie / ?tablissement : ${form.etablissement}`,
+        `Pharmacie / établissement : ${form.etablissement}`,
         `Cycle / ville d'intérêt : ${form.interet}`,
       ].join('\n')
       window.open(`https://wa.me/${AGENCY_WA}?text=${encodeURIComponent(msg)}`, '_blank')
@@ -2638,7 +2638,7 @@ function LeadForm({
         </label>
       </div>
       <label>
-        <span>Pharmacie / ?tablissement</span>
+        <span>Pharmacie / établissement</span>
         <input placeholder="Nom de votre officine ou établissement" value={form.etablissement} onChange={set('etablissement')} className={tried && !form.etablissement.trim() ? 'err' : ''} />
       </label>
       <label>
@@ -2656,6 +2656,117 @@ function LeadForm({
       </button>
       <p className="lead-legal">Vos coordonnées ne servent qu\'à vous prévenir de l\'ouverture.</p>
     </form>
+  )
+}
+
+function ReserveCityModal({
+  cycle,
+  city,
+  onClose,
+}: {
+  cycle: Cycle
+  city: string
+  onClose: () => void
+}) {
+  const [form, setForm] = useState({ nom: '', prenom: '', tel: '', email: '', etablissement: '' })
+  const [tried, setTried] = useState(false)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const set =
+    (k: keyof typeof form) =>
+    (e: React.ChangeEvent<HTMLInputElement>) =>
+      setForm({ ...form, [k]: e.target.value })
+
+  const missing = () => {
+    const m: string[] = []
+    if (!form.prenom.trim()) m.push('Prénom')
+    if (!form.nom.trim()) m.push('Nom')
+    if (!form.tel.trim()) m.push('Téléphone')
+    if (!form.etablissement.trim()) m.push('Pharmacie / établissement')
+    return m
+  }
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    setTried(true)
+    if (missing().length) return
+    const msg = [
+      `Bonjour, je souhaite réserver ma place pour le cycle « ${cycle.name} » à ${city}.`,
+      '',
+      `Prénom et nom : ${form.prenom} ${form.nom}`,
+      `Téléphone : ${form.tel}`,
+      form.email.trim() ? `E-mail : ${form.email}` : '',
+      `Pharmacie / établissement : ${form.etablissement}`,
+      '',
+      'Merci de me confirmer les modalités.',
+    ]
+      .filter((l) => l !== '')
+      .join('\n')
+    window.open(`https://wa.me/${AGENCY_WA}?text=${encodeURIComponent(msg)}`, '_blank')
+    onClose()
+  }
+
+  const miss = tried ? missing() : []
+  return (
+    <div className="cyc-modal-overlay" onClick={onClose}>
+      <div
+        className="cyc-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cyc-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="cyc-modal-head">
+          <div>
+            <p className="eyebrow">Réservation · {cycle.short}</p>
+            <h3 id="cyc-modal-title">Réserver à {city}</h3>
+          </div>
+          <button className="cyc-modal-close" onClick={onClose} aria-label="Fermer">
+            <X size={18} />
+          </button>
+        </div>
+        <form className="lead-form" onSubmit={submit} noValidate>
+          <div className="field-row">
+            <label>
+              <span>Prénom</span>
+              <input placeholder="Votre prénom" value={form.prenom} onChange={set('prenom')} className={tried && !form.prenom.trim() ? 'err' : ''} />
+            </label>
+            <label>
+              <span>Nom</span>
+              <input placeholder="Votre nom" value={form.nom} onChange={set('nom')} className={tried && !form.nom.trim() ? 'err' : ''} />
+            </label>
+          </div>
+          <div className="field-row">
+            <label>
+              <span>Téléphone</span>
+              <input placeholder="06 XX XX XX XX" value={form.tel} onChange={set('tel')} className={tried && !form.tel.trim() ? 'err' : ''} />
+            </label>
+            <label>
+              <span>E-mail (facultatif)</span>
+              <input type="email" placeholder="exemple@pharmacie.ma" value={form.email} onChange={set('email')} />
+            </label>
+          </div>
+          <label>
+            <span>Pharmacie / établissement</span>
+            <input placeholder="Nom de votre officine ou établissement" value={form.etablissement} onChange={set('etablissement')} className={tried && !form.etablissement.trim() ? 'err' : ''} />
+          </label>
+          {miss.length > 0 && <p className="form-err">Merci de renseigner : {miss.join(', ')}.</p>}
+          <button className="button primary full" type="submit">
+            Envoyer sur WhatsApp <ArrowRight size={16} />
+          </button>
+          <p className="lead-legal">
+            Votre message s'ouvrira prérempli dans WhatsApp ; vous pourrez le vérifier avant l'envoi.
+          </p>
+        </form>
+      </div>
+    </div>
   )
 }
 
@@ -2686,6 +2797,7 @@ function CycleDetail() {
     : ''
   const [leadInterest, setLeadInterest] = useState(defaultLead)
   const [activeSection, setActiveSection] = useState('')
+  const [reserveCity, setReserveCity] = useState<string | null>(null)
 
   useEffect(() => { setLeadInterest(defaultLead) }, [defaultLead, id])
 
@@ -2733,9 +2845,7 @@ function CycleDetail() {
   }
 
 
-  const reserveHref = `https://wa.me/${AGENCY_WA}?text=${encodeURIComponent(
-    `Bonjour, je souhaite réserver ma place pour le cycle « ${cycle.name} » (Casablanca). Merci de me confirmer les modalités.`,
-  )}`
+  const openCity = cycle?.cities?.find((c) => c.statut === 'ouvert')?.nom || 'Casablanca'
 
   return (
     <section className="cycle-detail">
@@ -2886,9 +2996,9 @@ function CycleDetail() {
                   <div className="city-foot">
                     <span className="city-group">{city.groupe}</span>
                     {city.statut === 'ouvert' ? (
-                      <a className="city-cta" href={reserveHref} target="_blank" rel="noreferrer">
+                      <button className="city-cta" onClick={() => setReserveCity(city.nom)}>
                         Réserver <ArrowRight size={14} />
-                      </a>
+                      </button>
                     ) : (
                       <button
                         className="city-cta ghost"
@@ -2931,9 +3041,9 @@ function CycleDetail() {
                   <li key={it}><Check size={15} /> {it}</li>
                 ))}
               </ul>
-              <a className="button lime full" href={reserveHref} target="_blank" rel="noreferrer">
+              <button className="button lime full" onClick={() => setReserveCity(openCity)}>
                 Réserver ma place <ArrowRight size={16} />
-              </a>
+              </button>
             </div>
             <div className="cycle-side">
               <div className="cycle-ofppt">
@@ -3004,6 +3114,10 @@ function CycleDetail() {
         </div>
       </div>
       </ReReveal>
+
+      {reserveCity && (
+        <ReserveCityModal cycle={cycle} city={reserveCity} onClose={() => setReserveCity(null)} />
+      )}
     </section>
   )
 }

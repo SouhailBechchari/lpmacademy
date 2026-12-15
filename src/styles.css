@@ -2492,3 +2492,43 @@ footer::before {
   background: linear-gradient(160deg, #ffffff 0%, #eaf6d7 100%);
   border-color: rgba(141,198,63,.5);
 }
+
+/* Modale de réservation par ville */
+.cyc-modal-overlay {
+  position: fixed; inset: 0; z-index: 120;
+  background: rgba(9,28,51,.55);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.cyc-modal {
+  width: min(560px, 100%);
+  max-height: min(90vh, 780px);
+  overflow: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 30px 80px rgba(9,28,51,.35);
+  padding: 28px;
+}
+.cyc-modal-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 16px; margin-bottom: 20px;
+}
+.cyc-modal-head .eyebrow { margin: 0 0 6px; }
+.cyc-modal-head h3 {
+  font: 700 26px/1.2 'Manrope', sans-serif;
+  color: var(--navy); margin: 0;
+}
+.cyc-modal-close {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; flex-shrink: 0;
+  background: var(--cream); color: var(--navy);
+  border: 1px solid var(--line); cursor: pointer;
+  transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+.cyc-modal-close:hover { background: var(--navy); color: var(--lime); transform: rotate(90deg); }
+@media (max-width: 640px) {
+  .cyc-modal { padding: 22px 18px; }
+  .cyc-modal-head h3 { font-size: 22px; }
+}
