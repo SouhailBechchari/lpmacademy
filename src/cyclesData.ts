@@ -97,7 +97,7 @@ export const CYCLES: Cycle[] = [
     },
     trainers: [
       { name: 'Dr Hafid CHAFIK', role: "Docteur en pharmacie, gérant d'ESCULAB EXPERT · 25 ans d'expérience dans l'industrie pharmaceutique (assurance qualité, affaires réglementaires)", photo: '/cycles/formateurs/hafid-chafik.jpeg' },
-      { name: 'Dr Khalid MHAOUD', role: "Pharmacien d'officine et ancien directeur de sites industriels pharmaceutiques" },
+      { name: 'Dr Khalid MHAOUD', role: "Pharmacien d'officine et ancien directeur de sites industriels pharmaceutiques", photo: '/cycles/formateurs/khalid-mhaoud.jpeg' },
     ],
   },
   {
