@@ -2464,9 +2464,8 @@ function CyclesSection({ preview = false }: { preview?: boolean }) {
       </ReReveal>
       <ReReveal delay={120}>
         <p className="lead">
-          Des cycles thématiques, distincts des ateliers mensuels à la carte. Le cycle BPO est ouvert
-          en caravane (7 villes) ; les autres cycles se tiendront à Casablanca et à distance (hybride)
-          et ouvrent bientôt.
+          Des cycles thématiques, distincts des ateliers mensuels à la carte. Retrouvez nos cycles
+          ouverts aux inscriptions, en présentiel à Casablanca et à distance.
         </p>
       </ReReveal>
 
@@ -2515,9 +2514,15 @@ function CyclesSection({ preview = false }: { preview?: boolean }) {
             </div>
             <p className="cyc-desc">{c.description}</p>
             <div className="cyc-card-actions">
-              <Link to={`/cycle/${c.id}#prevenir`} className="button primary small ghost-cyc">
-                Me prévenir
-              </Link>
+              {c.statut === 'ouvert' ? (
+                <Link to={`/cycle/${c.id}`} className="button primary small">
+                  Voir le cycle <ArrowRight size={14} />
+                </Link>
+              ) : (
+                <Link to={`/cycle/${c.id}#prevenir`} className="button primary small ghost-cyc">
+                  Me prévenir
+                </Link>
+              )}
               <Link to={`/cycle/${c.id}`} className="cyc-link">
                 Voir le détail <ArrowRight size={14} />
               </Link>
@@ -2675,7 +2680,7 @@ function ReserveCityModal({
   city: string
   onClose: () => void
 }) {
-  const [form, setForm] = useState({ nom: '', prenom: '', tel: '', email: '', etablissement: '' })
+  const [form, setForm] = useState({ nom: '', prenom: '', tel: '', email: '', etablissement: '', facture: 'non', ice: '' })
   const [tried, setTried] = useState(false)
 
   useEffect(() => {
@@ -2688,7 +2693,7 @@ function ReserveCityModal({
 
   const set =
     (k: keyof typeof form) =>
-    (e: React.ChangeEvent<HTMLInputElement>) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm({ ...form, [k]: e.target.value })
 
   const missing = () => {
@@ -2697,6 +2702,7 @@ function ReserveCityModal({
     if (!form.nom.trim()) m.push('Nom')
     if (!form.tel.trim()) m.push('Téléphone')
     if (!form.etablissement.trim()) m.push('Pharmacie / établissement')
+    if (form.facture === 'oui' && !form.ice.trim()) m.push('ICE')
     return m
   }
 
@@ -2705,12 +2711,14 @@ function ReserveCityModal({
     setTried(true)
     if (missing().length) return
     const msg = [
-      `Bonjour, je souhaite réserver ma place pour le cycle « ${cycle.name} » à ${city}.`,
+      `Bonjour, je souhaite réserver ma place pour le cycle « ${cycle.name} »${cycle.byCity ? ` à ${city}` : ''}.`,
       '',
       `Prénom et nom : ${form.prenom} ${form.nom}`,
       `Téléphone : ${form.tel}`,
       form.email.trim() ? `E-mail : ${form.email}` : '',
       `Pharmacie / établissement : ${form.etablissement}`,
+      `Facture : ${form.facture === 'oui' ? 'Oui' : 'Non'}`,
+      form.facture === 'oui' && form.ice.trim() ? `ICE : ${form.ice}` : '',
       '',
       'Merci de me confirmer les modalités.',
     ]
@@ -2733,7 +2741,7 @@ function ReserveCityModal({
         <div className="cyc-modal-head">
           <div>
             <p className="eyebrow">Réservation · {cycle.short}</p>
-            <h3 id="cyc-modal-title">Réserver à {city}</h3>
+            <h3 id="cyc-modal-title">{cycle.byCity ? `Réserver à ${city}` : 'Réserver ma place'}</h3>
           </div>
           <button className="cyc-modal-close" onClick={onClose} aria-label="Fermer">
             <X size={18} />
@@ -2764,6 +2772,19 @@ function ReserveCityModal({
             <span>Pharmacie / établissement</span>
             <input placeholder="Nom de votre officine ou établissement" value={form.etablissement} onChange={set('etablissement')} className={tried && !form.etablissement.trim() ? 'err' : ''} />
           </label>
+          <div className="field-row">
+            <label>
+              <span>Facture</span>
+              <select value={form.facture} onChange={set('facture')}>
+                <option value="non">Non</option>
+                <option value="oui">Oui</option>
+              </select>
+            </label>
+            <label>
+              <span>ICE {form.facture === 'oui' ? '' : '(facultatif)'}</span>
+              <input placeholder="ICE" value={form.ice} onChange={set('ice')} className={tried && form.facture === 'oui' && !form.ice.trim() ? 'err' : ''} />
+            </label>
+          </div>
           {miss.length > 0 && <p className="form-err">Merci de renseigner : {miss.join(', ')}.</p>}
           <button className="button primary full" type="submit">
             Envoyer sur WhatsApp <ArrowRight size={16} />
@@ -2883,7 +2904,7 @@ function CycleDetail() {
         <div className="cycle-hero-copy">
           <div className="cycle-hero-badges">
             <CycleStatusBadge status={cycle.statut} />
-            <span className="cyc-badge ref"><BadgeCheck size={13} /> 100 % en référence à la ligne directrice AMMPS</span>
+            {cycle.id === 'bpo' && <span className="cyc-badge ref"><BadgeCheck size={13} /> 100 % en référence à la ligne directrice AMMPS</span>}
           </div>
           <h1>
             {cycle.name.split('(')[0].trim()}
@@ -2896,9 +2917,15 @@ function CycleDetail() {
           </div>
           <div className="hero-actions">
             {cycle.statut === 'ouvert' ? (
-              <a className="button primary" href="#villes" onClick={(e) => { e.preventDefault(); goSection(cycle.byCity ? 'villes' : 'prevenir') }}>
-                {cycle.byCity ? "Voir les villes & s'inscrire" : "S'inscrire"} <ArrowRight size={16} />
-              </a>
+              cycle.byCity ? (
+                <a className="button primary" href="#villes" onClick={(e) => { e.preventDefault(); goSection('villes') }}>
+                  Voir les villes &amp; s'inscrire <ArrowRight size={16} />
+                </a>
+              ) : (
+                <button className="button primary" onClick={() => setReserveCity('Casablanca / à distance')}>
+                  Réserver ma place <ArrowRight size={16} />
+                </button>
+              )
             ) : (
               <a className="button primary" href="#prevenir" onClick={(e) => { e.preventDefault(); goSection('prevenir') }}>
                 Me prévenir <ArrowRight size={16} />
@@ -2925,7 +2952,7 @@ function CycleDetail() {
         )}
       </div>
 
-      {cycle.sessions.length > 0 && (
+      {cycle.id === 'bpo' && cycle.sessions.length > 0 && (
       <ReReveal>
       <div className="cycle-how">
         <div className="cycle-how-card">
@@ -2951,8 +2978,10 @@ function CycleDetail() {
         <ReReveal delay={60}>
         <div className="mv-block" id="programme-cycle">
           <p className="eyebrow">02 / Le programme</p>
-          <h2>Trois séances en référence à l'<span>AMMPS</span>.</h2>
-          <p className="lead">Programme bâti sur la ligne directrice AMMPS des Bonnes Pratiques Officinales, prise en application de la loi 17-04. Deux formateurs co-animent, apports courts et situations réelles d'officine.</p>
+          <h2>{cycle.id === 'bpo' ? (<>Trois séances en référence à l'<span>AMMPS</span>.</>) : (<>Le programme du <span>cycle.</span></>)}</h2>
+          <p className="lead">{cycle.id === 'bpo'
+            ? "Programme bâti sur la ligne directrice AMMPS des Bonnes Pratiques Officinales, prise en application de la loi 17-04. Deux formateurs co-animent, apports courts et situations réelles d'officine."
+            : `Un parcours en ${cycle.sessions.length} ateliers, animé par ${cycle.trainers?.[0]?.name || "notre intervenant(e)"}. Des apports concrets, applicables au comptoir.`}</p>
           <div className="cyc-sessions">
             {cycle.sessions.map((s) => (
               <div className="cyc-session" key={s.label}>
@@ -3027,8 +3056,9 @@ function CycleDetail() {
               ))}
             </div>
             <p className="city-note">
-              <BadgeCheck size={15} /> Le présentiel concerne le pharmacien ; les 2 webinaires
-              collaborateurs sont inclus automatiquement dans le pack.
+              <BadgeCheck size={15} /> {cycle.id === 'bpo'
+                ? 'Le présentiel concerne le pharmacien ; les 2 webinaires collaborateurs sont inclus automatiquement dans le pack.'
+                : 'Réservez votre place : vous recevrez la confirmation et les modalités par WhatsApp.'}
             </p>
           </div>
         </div>
@@ -3053,7 +3083,7 @@ function CycleDetail() {
                   <li key={it}><Check size={15} /> {it}</li>
                 ))}
               </ul>
-              <button className="button lime full" onClick={() => setReserveCity(openCity)}>
+              <button className="button lime full" onClick={() => cycle.byCity ? setReserveCity(openCity) : setReserveCity('Casablanca / à distance')}>
                 Réserver ma place <ArrowRight size={16} />
               </button>
             </div>
@@ -3067,9 +3097,9 @@ function CycleDetail() {
                 </a>
               </div>
               <div className="price-facts">
-                <span><Users size={15} /> Titulaire + collaborateurs</span>
-                <span><Monitor size={15} /> Présentiel + webinaires</span>
-                <span><BadgeCheck size={15} /> Attestations incluses</span>
+                <span><Users size={15} /> {cycle.public}</span>
+                <span><Monitor size={15} /> {cycle.byCity ? 'Présentiel + webinaires' : 'Présentiel ou à distance'}</span>
+                <span><BadgeCheck size={15} /> Attestation incluse</span>
               </div>
             </div>
           </div>
@@ -3080,8 +3110,8 @@ function CycleDetail() {
       {cycle.trainers && cycle.trainers.length > 0 && (
         <ReReveal delay={60}>
         <div className="mv-block" id="formateurs-cycle">
-          <p className="eyebrow">05 / Les formateurs du cycle {cycle.short}</p>
-          <h2>Deux formateurs, <span>une même exigence.</span></h2>
+          <p className="eyebrow">05 / {cycle.trainers.length > 1 ? 'Les formateurs' : "L'intervenante"} du cycle {cycle.short}</p>
+          <h2>{cycle.trainers.length > 1 ? (<>Deux formateurs, <span>une même exigence.</span></>) : (<>Une experte, <span>au service de votre comptoir.</span></>)}</h2>
           <div className="cycle-trainers">
             {cycle.trainers.map((t, i) => (
               <div className="cycle-trainer" key={t.name}>
