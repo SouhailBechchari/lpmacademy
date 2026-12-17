@@ -135,7 +135,7 @@ export const CYCLES: Cycle[] = [
       note: "Possibilité de remboursement dans le cadre des Contrats Spéciaux de Formation (CSF) de l'OFPPT, à voir directement avec l'OFPPT.",
     },
     trainers: [
-      { name: 'Dr Najla Boujaddaini', role: 'Docteure en pharmacie, cosmétologue' },
+      { name: 'Dr Najla Boujaddaini', role: 'Docteure en pharmacie, cosmétologue', photo: '/intervenant/Photo_Najla_Boujaddaini.jpg.jpeg' },
     ],
   },
   {
