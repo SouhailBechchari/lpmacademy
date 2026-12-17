@@ -111,7 +111,7 @@ export const CYCLES: Cycle[] = [
     formatLine: '8 ateliers · janv.–avr. 2027 · Casablanca + à distance (hybride)',
     heroSubtitle: "Faites de la dermo une force de votre officine.",
     description: "Faites de la dermo une force de votre officine : 8 ateliers pour maîtriser le conseil dermocosmétique au comptoir.",
-    affiche: '/cycles/affiche-dermo-conseil-expert.png',
+    affiche: '/cycles/affiche-dermo-conseil-expert-v2.jpg',
     afficheAlt: 'Affiche Cycle Dermo Conseil Expert — Pharmacien Manager Academy',
     sessions: [
       { badgeDay: '14', badgeMonth: 'JAN', label: 'Atelier 1', title: 'Les fondamentaux de la peau et le diagnostic au comptoir', text: 'Hybride : en présentiel à Casablanca ou à distance.' },

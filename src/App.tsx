@@ -3150,7 +3150,7 @@ function CycleDetail() {
               : `Laissez-nous vos coordonnées : dès l\'ouverture du cycle qui vous intéresse, nous vous contactons en premier.`}
           </p>
           <div className="cycle-lead-points">
-            <span><BadgeCheck size={15} /> Alerte priorité à l\'ouverture</span>
+            <span><BadgeCheck size={15} /> Alerte priorité à l'ouverture</span>
             <span><BadgeCheck size={15} /> Un seul message, pas de spam</span>
             <span><BadgeCheck size={15} /> Vous nous aidez à ouvrir plus vite</span>
           </div>
